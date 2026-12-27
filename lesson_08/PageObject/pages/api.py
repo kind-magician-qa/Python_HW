@@ -30,6 +30,10 @@ class ProjectAPI:
     def get_project(self, project_id):
         return self.session.get(f"{self.base_url}/projects/{project_id}")
 
-    # [DELETE] /api-v2/projects/{id} — удаление проекта
+    # [PUT] /api-v2/projects/{id} с {"deleted": true}
+    # (в Yougile API v2 у проектов нет метода DELETE)
     def delete_project(self, project_id):
-        return self.session.delete(f"{self.base_url}/projects/{project_id}")
+        return self.session.put(
+            f"{self.base_url}/projects/{project_id}",
+            json={"deleted": True},
+        )

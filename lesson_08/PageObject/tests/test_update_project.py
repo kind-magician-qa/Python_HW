@@ -23,3 +23,11 @@ def test_update_project_negative(api):
 
     assert resp.status_code == 404, \
         f"Ожидался 404, получен {resp.status_code}: {resp.text}"
+
+    body = resp.json()
+    print(resp.text)
+    assert "message" in body, \
+        f"В ответе нет поля message с ошибкой: {body}"
+    print(resp.text)
+    assert body["message"] == "Проект не найден", \
+        f"Неожиданное сообщение об ошибке: {body['message']!r}"
