@@ -1,8 +1,7 @@
-from StudentApi import StudentApi
-from StudentTable import StudentTable
-
-api = StudentApi()
-db = StudentTable()
+# import pytest
+#
+# from StudentApi import StudentApi
+# from StudentTable import StudentTable
 
 
 def find_student(students, user_id):
@@ -12,15 +11,16 @@ def find_student(students, user_id):
     return None
 
 
-def get_free_id():
+def get_free_id(api):
     """Возвращает свободный user_id: максимальный + 1 (или 1 для пустой таблицы)."""
     max_id = api.get_max_student_id()
     return (max_id or 0) + 1
 
 
-def test_create_student():
+def test_create_student(api, db, student_ids):
     # шаг 1 — создать студента через api
-    user_id = get_free_id()
+    user_id = get_free_id(api)
+    student_ids.append(user_id)  # регистрируем на уборку сразу после выбора id
     api.create_student(user_id, "Beginner", "очная", 101)
 
     # шаг 2 — получить список из БД
@@ -33,13 +33,13 @@ def test_create_student():
     assert created.education_form == "очная", "education_form в БД не совпадает с отправленным через API"
     assert created.subject_id == 101, "subject_id в БД не совпадает с отправленным через API"
 
-    # уборка
-    db.delete(user_id)
+    # уборка не нужна: фикстура student_ids удалит студента даже при падении теста
 
 
-def test_update_student():
+def test_update_student(api, db, student_ids):
     # подготовка — создаём студента
-    user_id = get_free_id()
+    user_id = get_free_id(api)
+    student_ids.append(user_id)
     db.create(user_id, "1", "очная", 101)
 
     # шаг 1 — изменить через api: все три поля
@@ -61,13 +61,11 @@ def test_update_student():
     assert api_student.education_form == updated.education_form
     assert api_student.subject_id == updated.subject_id
 
-    # уборка
-    db.delete(user_id)
 
-
-def test_delete_student():
+def test_delete_student(api, db, student_ids):
     # подготовка — создаём студента-жертву
-    user_id = get_free_id()
+    user_id = get_free_id(api)
+    student_ids.append(user_id)
     db.create(user_id, "1", "очная", 101)
 
     # шаг 1 — удалить через api
@@ -80,3 +78,5 @@ def test_delete_student():
     # шаг 3 — сверить: студента нет ни в БД, ни в списке api
     assert find_student(db_students, user_id) is None, "БД находит удалённого студента"
     assert find_student(api_students, user_id) is None, "API находит удалённого студента"
+
+    # уборка не нужна: db.delete() в фикстуре безопасен для уже удалённого студента
